@@ -1,95 +1,63 @@
 import { db } from './client';
 import { forecasts, sites } from './schema';
-import { eq, and } from 'drizzle-orm';
 
-const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
+const WINDY_URL = 'https://api.windy.com/api/point-forecast/v2';
 
-interface OpenMeteoResponse {
-  hourly: {
-    time: string[];
-    wind_speed_10m: number[];
-    wind_direction_10m: number[];
-    wind_gusts_10m: number[];
-    temperature_2m: number[];
-  };
-}
+function msToKt(ms: number): number { return ms * 1.94384; }
 
-function kmhToKnots(kmh: number): number {
-  return kmh * 0.539957;
+function uvToWind(u: number, v: number) {
+  const speed = Math.sqrt(u*u + v*v);
+  let dir = (270 - Math.atan2(v, u) * 180 / Math.PI) % 360;
+  return { speed, dir: dir < 0 ? dir + 360 : dir };
 }
 
 export async function fetchForecastForSite(siteId: string, lat: number, lon: number): Promise<number> {
-  const url = new URL(OPEN_METEO_URL);
-  url.searchParams.set('latitude', lat.toString());
-  url.searchParams.set('longitude', lon.toString());
-  url.searchParams.set('hourly', 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m');
-  url.searchParams.set('wind_speed_unit', 'kmh');
-  url.searchParams.set('timezone', 'Australia/Sydney');
-  url.searchParams.set('forecast_days', '3');
+  const key = process.env.WINDY_API_KEY;
+  if (!key) throw new Error('WINDY_API_KEY not set');
 
-  const response = await fetch(url.toString());
-  if (!response.ok) {
-    throw new Error(`Open-Meteo API error: ${response.status}`);
-  }
+  const res = await fetch(WINDY_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lat, lon, model: 'gfs', parameters: ['wind', 'windGust'], levels: ['surface'], key }),
+  });
 
-  const data: OpenMeteoResponse = await response.json();
-  const { time, wind_speed_10m, wind_direction_10m, wind_gusts_10m, temperature_2m } = data.hourly;
+  if (!res.ok) throw new Error(`Windy API ${res.status}`);
+  const data = await res.json();
+  
+  const ts = data.ts as number[];
+  const u = data['wind_u-surface'] as number[];
+  const v = data['wind_v-surface'] as number[];
+  const g = data['gust-surface'] as number[];
 
-  let insertedCount = 0;
+  let count = 0;
   const now = new Date();
 
-  for (let i = 0; i < time.length; i++) {
-    const timestamp = new Date(time[i]);
-    if (timestamp < now) continue;
-
-    const windSpeedKt = kmhToKnots(wind_speed_10m[i]);
-    const windGustKt = kmhToKnots(wind_gusts_10m[i]);
-    const windDir = wind_direction_10m[i];
-    const tempC = temperature_2m[i];
-
-    await db
-      .insert(forecasts)
-      .values({
-        site_id: siteId,
-        provider: 'open-meteo',
-        timestamp_hour: timestamp,
-        wind_dir_deg: Math.round(windDir),
-        wind_speed_kt: Math.round(windSpeedKt * 10) / 10,
-        wind_gust_kt: Math.round(windGustKt * 10) / 10,
-        temperature_c: tempC,
-        fetched_at: now,
-      })
-      .onConflictDoUpdate({
-        target: [forecasts.site_id, forecasts.provider, forecasts.timestamp_hour],
-        set: {
-          wind_dir_deg: Math.round(windDir),
-          wind_speed_kt: Math.round(windSpeedKt * 10) / 10,
-          wind_gust_kt: Math.round(windGustKt * 10) / 10,
-          temperature_c: tempC,
-          fetched_at: now,
-        },
-      });
-
-    insertedCount++;
+  for (let i = 0; i < ts.length; i++) {
+    const t = new Date(ts[i]);
+    if (t < now) continue;
+    const w = uvToWind(u[i], v[i]);
+    await db.insert(forecasts).values({
+      site_id: siteId, provider: 'windy', timestamp_hour: t,
+      wind_dir_deg: Math.round(w.dir), wind_speed_kt: Math.round(msToKt(w.speed)*10)/10,
+      wind_gust_kt: Math.round(msToKt(g[i])*10)/10, fetched_at: now,
+    }).onConflictDoUpdate({
+      target: [forecasts.site_id, forecasts.provider, forecasts.timestamp_hour],
+      set: { wind_dir_deg: Math.round(w.dir), wind_speed_kt: Math.round(msToKt(w.speed)*10)/10, wind_gust_kt: Math.round(msToKt(g[i])*10)/10, fetched_at: now },
+    });
+    count++;
   }
-
-  return insertedCount;
+  return count;
 }
 
-export async function fetchAllForecasts(): Promise<void> {
-  console.log('Fetching forecasts for all sites...');
-  
-  const allSites = await db.select().from(sites);
-  
-  for (const site of allSites) {
+export async function fetchAllForecasts() {
+  console.log('Fetching Windy forecasts...');
+  const all = await db.select().from(sites);
+  for (const s of all) {
     try {
-      const count = await fetchForecastForSite(site.id, site.launch_lat, site.launch_lon);
-      console.log(`  ✓ ${site.name}: ${count} hours`);
-      await new Promise(r => setTimeout(r, 200));
-    } catch (err) {
-      console.error(`  ✗ ${site.name}: ${err}`);
-    }
+      const n = await fetchForecastForSite(s.id, s.launch_lat, s.launch_lon);
+      console.log(`  ✓ ${s.name}: ${n} hrs`);
+      await new Promise(r => setTimeout(r, 500));
+    } catch (e) { console.error(`  ✗ ${s.name}: ${e}`); }
   }
-  
   console.log('Done!');
 }

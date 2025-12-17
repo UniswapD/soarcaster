@@ -1,14 +1,13 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-}
+* { font-family: 'Inter', system-ui, sans-serif; }
+body { background: linear-gradient(180deg, #0a0a0f 0%, #111118 100%); min-height: 100vh; }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, sans-serif;
-}
+.glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.06); }
+.glow-perfect { box-shadow: 0 0 20px rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.3); }
+.glow-flyable { box-shadow: 0 0 20px rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3); }
+.glow-marginal { box-shadow: 0 0 20px rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.3); }
+.glow-avoid { box-shadow: 0 0 15px rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.2); }
