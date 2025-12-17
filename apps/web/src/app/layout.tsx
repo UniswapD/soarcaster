@@ -2,24 +2,27 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
-  title: 'SoarCaster - NSW Paragliding Conditions',
-  description: 'Real-time flight conditions for NSW coastal paragliding sites. Find the best flying conditions now.',
-  keywords: ['paragliding', 'NSW', 'Australia', 'wind conditions', 'flying', 'soaring'],
+  title: 'SoarCaster - NSW Paragliding Forecast',
+  description: 'Real-time wind conditions for NSW coastal paragliding sites. Powered by Windy.',
+  manifest: '/manifest.json',
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'SoarCaster' },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
-  themeColor: '#0c0c0c',
+  userScalable: false,
+  themeColor: '#050509',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="bg-[#0c0c0c] text-zinc-100 antialiased">
-        {children}
-      </body>
+      <head>
+        <link rel="apple-touch-icon" href="/icon-192.png" />
+      </head>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

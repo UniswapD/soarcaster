@@ -18,21 +18,21 @@ export async function GET(request: Request) {
   let startTime: Date, endTime: Date;
 
   if (timeframe === 'now') {
-    startTime = now;
-    endTime = new Date(now.getTime() + 3 * 60 * 60 * 1000);
+    startTime = new Date(now.getTime() - 60 * 60 * 1000);
+    endTime = new Date(now.getTime() + 6 * 60 * 60 * 1000);
   } else if (timeframe === 'today') {
-    startTime = now;
+    startTime = new Date(now); startTime.setHours(0, 0, 0, 0);
     endTime = new Date(now); endTime.setHours(23, 59, 59, 999);
   } else {
-    startTime = new Date(now); startTime.setDate(startTime.getDate() + 1); startTime.setHours(6, 0, 0, 0);
-    endTime = new Date(startTime); endTime.setHours(18, 0, 0, 0);
+    startTime = new Date(now); startTime.setDate(startTime.getDate() + 1); startTime.setHours(0, 0, 0, 0);
+    endTime = new Date(startTime); endTime.setHours(23, 59, 59, 999);
   }
 
   const results = [];
 
   for (const site of filteredSites) {
     const siteForecasts = await db.select().from(forecasts).where(
-      and(eq(forecasts.site_id, site.id), eq(forecasts.provider, 'windy'), gte(forecasts.timestamp_hour, startTime), lte(forecasts.timestamp_hour, endTime))
+      and(eq(forecasts.site_id, site.id), eq(forecasts.provider, 'ecmwf'), gte(forecasts.timestamp_hour, startTime), lte(forecasts.timestamp_hour, endTime))
     ).orderBy(asc(forecasts.timestamp_hour));
 
     if (siteForecasts.length === 0) continue;
@@ -46,19 +46,53 @@ export async function GET(request: Request) {
       requires_radio: site.requires_radio, requires_induction: site.requires_induction,
     };
 
-    let bestScore = -1, bestHour = siteForecasts[0], bestResult = null;
+    const hourlyData = [];
+    let bestScore = -1, bestHour = null, bestResult = null;
+    let currentHour = null, currentResult = null;
 
     for (const fc of siteForecasts) {
       const forecast: ForecastData = { wind_dir_deg: fc.wind_dir_deg, wind_speed_kt: fc.wind_speed_kt, wind_gust_kt: fc.wind_gust_kt };
       const result = scoreSite(siteData, forecast, rating);
+      
+      hourlyData.push({
+        timestamp: fc.timestamp_hour,
+        wind_dir_deg: fc.wind_dir_deg,
+        wind_speed_kt: fc.wind_speed_kt,
+        wind_gust_kt: fc.wind_gust_kt,
+        score: result.score,
+        state: result.state,
+      });
+
       if (result.score > bestScore) { bestScore = result.score; bestHour = fc; bestResult = result; }
+      
+      const fcTime = new Date(fc.timestamp_hour).getTime();
+      if (!currentHour && fcTime >= now.getTime()) { currentHour = fc; currentResult = result; }
     }
 
-    if (bestResult) {
+    if (!currentHour && siteForecasts.length > 0) {
+      currentHour = siteForecasts[siteForecasts.length - 1];
+      const forecast: ForecastData = { wind_dir_deg: currentHour.wind_dir_deg, wind_speed_kt: currentHour.wind_speed_kt, wind_gust_kt: currentHour.wind_gust_kt };
+      currentResult = scoreSite(siteData, forecast, rating);
+    }
+
+    if (currentResult && currentHour && bestResult && bestHour) {
       results.push({
         site: { id: site.id, name: site.name, slug: site.slug, region: site.region, rating_min: site.rating_min, ideal_deg_ui: site.ideal_deg_ui, lat: site.launch_lat, lon: site.launch_lon },
-        forecast: { timestamp: bestHour.timestamp_hour, wind_dir_deg: bestHour.wind_dir_deg, wind_speed_kt: bestHour.wind_speed_kt, wind_gust_kt: bestHour.wind_gust_kt },
-        score: bestResult,
+        current: {
+          timestamp: currentHour.timestamp_hour,
+          wind_dir_deg: currentHour.wind_dir_deg,
+          wind_speed_kt: currentHour.wind_speed_kt,
+          wind_gust_kt: currentHour.wind_gust_kt,
+        },
+        best: {
+          timestamp: bestHour.timestamp_hour,
+          wind_dir_deg: bestHour.wind_dir_deg,
+          wind_speed_kt: bestHour.wind_speed_kt,
+          wind_gust_kt: bestHour.wind_gust_kt,
+        },
+        score: currentResult,
+        bestScore: bestResult,
+        hourly: hourlyData,
       });
     }
   }

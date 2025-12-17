@@ -1,13 +1,89 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* { font-family: 'Inter', system-ui, sans-serif; }
-body { background: linear-gradient(180deg, #0a0a0f 0%, #111118 100%); min-height: 100vh; }
+:root {
+  --bg-primary: #050509;
+  --bg-secondary: #0a0a12;
+  --bg-card: rgba(15, 15, 25, 0.8);
+  --border: rgba(255, 255, 255, 0.06);
+  --text-primary: #f0f0f5;
+  --text-secondary: #8888a0;
+  --accent-cyan: #00d4ff;
+  --accent-purple: #a855f7;
+  --accent-pink: #ec4899;
+  --perfect: #00ff88;
+  --flyable: #00d4ff;
+  --marginal: #ffaa00;
+  --avoid: #ff4466;
+}
 
-.glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.06); }
-.glow-perfect { box-shadow: 0 0 20px rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.3); }
-.glow-flyable { box-shadow: 0 0 20px rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3); }
-.glow-marginal { box-shadow: 0 0 20px rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.3); }
-.glow-avoid { box-shadow: 0 0 15px rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.2); }
+* { font-family: 'Inter', system-ui, sans-serif; }
+
+body {
+  background: var(--bg-primary);
+  background-image: 
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 212, 255, 0.08), transparent),
+    radial-gradient(ellipse 60% 40% at 100% 100%, rgba(168, 85, 247, 0.06), transparent);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+.glass {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+}
+
+.card-perfect { 
+  border-color: rgba(0, 255, 136, 0.3);
+  box-shadow: 0 0 40px rgba(0, 255, 136, 0.1), inset 0 1px 0 rgba(0, 255, 136, 0.1);
+}
+.card-flyable { 
+  border-color: rgba(0, 212, 255, 0.3);
+  box-shadow: 0 0 40px rgba(0, 212, 255, 0.1), inset 0 1px 0 rgba(0, 212, 255, 0.1);
+}
+.card-marginal { 
+  border-color: rgba(255, 170, 0, 0.3);
+  box-shadow: 0 0 40px rgba(255, 170, 0, 0.08), inset 0 1px 0 rgba(255, 170, 0, 0.1);
+}
+.card-avoid { 
+  border-color: rgba(255, 68, 102, 0.2);
+  box-shadow: 0 0 30px rgba(255, 68, 102, 0.05);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.btn-glass {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: all 0.2s;
+}
+.btn-glass:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+.btn-glass.active {
+  background: rgba(0, 212, 255, 0.1);
+  border-color: rgba(0, 212, 255, 0.3);
+  color: var(--accent-cyan);
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.animate-float { animation: float 4s ease-in-out infinite; }
