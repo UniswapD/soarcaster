@@ -39,7 +39,7 @@ export interface Site {
   rating_min: PGRating;
   
   // Wind direction truth
-  ideal_deg_ui: number;  // Integer for UI display
+  ideal_deg_ui: number;
   ideal_source: IdealSource;
   dir_range_min_deg?: number;
   dir_range_max_deg?: number;
@@ -85,7 +85,7 @@ export interface SiteScore {
   hour: Date;
   rating: PGRating;
   state: FlyState;
-  score: number;  // 0-100, secondary to state
+  score: number;
   reasons: ScoreReason[];
   wind_dir_deg: number;
   wind_speed_kt: number;
