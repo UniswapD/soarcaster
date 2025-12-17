@@ -8,6 +8,7 @@
     "generate": "drizzle-kit generate",
     "migrate": "tsx src/migrate.ts",
     "seed": "tsx src/seed.ts",
+    "fetch": "tsx src/fetch-forecasts.ts",
     "studio": "drizzle-kit studio"
   },
   "dependencies": {
