@@ -59,12 +59,15 @@ export async function GET(request: Request) {
         wind_dir_deg: fc.wind_dir_deg,
         wind_speed_kt: fc.wind_speed_kt,
         wind_gust_kt: fc.wind_gust_kt,
+        temp_c: fc.temp_c,
+        humidity_pct: fc.humidity_pct,
+        cloud_cover_pct: fc.cloud_cover_pct,
+        rain_mm: fc.rain_mm,
         score: result.score,
         state: result.state,
       });
 
       if (result.score > bestScore) { bestScore = result.score; bestHour = fc; bestResult = result; }
-      
       const fcTime = new Date(fc.timestamp_hour).getTime();
       if (!currentHour && fcTime >= now.getTime()) { currentHour = fc; currentResult = result; }
     }
@@ -77,12 +80,21 @@ export async function GET(request: Request) {
 
     if (currentResult && currentHour && bestResult && bestHour) {
       results.push({
-        site: { id: site.id, name: site.name, slug: site.slug, region: site.region, rating_min: site.rating_min, ideal_deg_ui: site.ideal_deg_ui, lat: site.launch_lat, lon: site.launch_lon },
+        site: { 
+          id: site.id, name: site.name, slug: site.slug, region: site.region, 
+          rating_min: site.rating_min, ideal_deg_ui: site.ideal_deg_ui, 
+          lat: site.launch_lat, lon: site.launch_lon,
+          airspace_ceiling_ft: site.airspace_ceiling_ft || 2500,
+        },
         current: {
           timestamp: currentHour.timestamp_hour,
           wind_dir_deg: currentHour.wind_dir_deg,
           wind_speed_kt: currentHour.wind_speed_kt,
           wind_gust_kt: currentHour.wind_gust_kt,
+          temp_c: currentHour.temp_c,
+          humidity_pct: currentHour.humidity_pct,
+          cloud_cover_pct: currentHour.cloud_cover_pct,
+          rain_mm: currentHour.rain_mm,
         },
         best: {
           timestamp: bestHour.timestamp_hour,

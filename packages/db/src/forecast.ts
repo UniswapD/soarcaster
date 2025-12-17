@@ -4,9 +4,15 @@ import { forecasts, sites } from './schema';
 const OPENMETEO_URL = 'https://api.open-meteo.com/v1/ecmwf';
 
 export async function fetchForecastForSite(siteId: string, lat: number, lon: number): Promise<number> {
-  const url = `${OPENMETEO_URL}?latitude=${lat}&longitude=${lon}&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn&forecast_days=3`;
-  
-  const res = await fetch(url);
+  const params = new URLSearchParams({
+    latitude: lat.toString(),
+    longitude: lon.toString(),
+    hourly: 'wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,relative_humidity_2m,cloud_cover,precipitation,surface_pressure',
+    wind_speed_unit: 'kn',
+    forecast_days: '3',
+  });
+
+  const res = await fetch(`${OPENMETEO_URL}?${params}`);
   if (!res.ok) throw new Error(`Open-Meteo error ${res.status}`);
   
   const data = await res.json();
@@ -27,6 +33,11 @@ export async function fetchForecastForSite(siteId: string, lat: number, lon: num
       wind_dir_deg: Math.round(h.wind_direction_10m[i] || 0),
       wind_speed_kt: Math.round(h.wind_speed_10m[i] * 10) / 10,
       wind_gust_kt: Math.round(h.wind_gusts_10m[i] * 10) / 10,
+      temp_c: h.temperature_2m[i] != null ? Math.round(h.temperature_2m[i] * 10) / 10 : null,
+      humidity_pct: h.relative_humidity_2m[i] != null ? Math.round(h.relative_humidity_2m[i]) : null,
+      cloud_cover_pct: h.cloud_cover[i] != null ? Math.round(h.cloud_cover[i]) : null,
+      rain_mm: h.precipitation[i] != null ? Math.round(h.precipitation[i] * 10) / 10 : null,
+      pressure_hpa: h.surface_pressure[i] != null ? Math.round(h.surface_pressure[i] * 10) / 10 : null,
       fetched_at: now,
     }).onConflictDoUpdate({
       target: [forecasts.site_id, forecasts.provider, forecasts.timestamp_hour],
@@ -34,6 +45,11 @@ export async function fetchForecastForSite(siteId: string, lat: number, lon: num
         wind_dir_deg: Math.round(h.wind_direction_10m[i] || 0),
         wind_speed_kt: Math.round(h.wind_speed_10m[i] * 10) / 10,
         wind_gust_kt: Math.round(h.wind_gusts_10m[i] * 10) / 10,
+        temp_c: h.temperature_2m[i] != null ? Math.round(h.temperature_2m[i] * 10) / 10 : null,
+        humidity_pct: h.relative_humidity_2m[i] != null ? Math.round(h.relative_humidity_2m[i]) : null,
+        cloud_cover_pct: h.cloud_cover[i] != null ? Math.round(h.cloud_cover[i]) : null,
+        rain_mm: h.precipitation[i] != null ? Math.round(h.precipitation[i] * 10) / 10 : null,
+        pressure_hpa: h.surface_pressure[i] != null ? Math.round(h.surface_pressure[i] * 10) / 10 : null,
         fetched_at: now,
       },
     });
@@ -43,13 +59,13 @@ export async function fetchForecastForSite(siteId: string, lat: number, lon: num
 }
 
 export async function fetchAllForecasts() {
-  console.log('Fetching ECMWF forecasts (UTC)...');
+  console.log('Fetching ECMWF forecasts (full weather data)...');
   const all = await db.select().from(sites);
   for (const s of all) {
     try {
       const n = await fetchForecastForSite(s.id, s.launch_lat, s.launch_lon);
       console.log(`  ✓ ${s.name}: ${n} hrs`);
-      await new Promise(r => setTimeout(r, 200));
+      await new Promise(r => setTimeout(r, 250));
     } catch (e) { console.error(`  ✗ ${s.name}: ${e}`); }
   }
   console.log('Done!');

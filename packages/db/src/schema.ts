@@ -1,97 +1,48 @@
-import {
-  pgTable,
-  uuid,
-  text,
-  varchar,
-  integer,
-  real,
-  boolean,
-  timestamp,
-  jsonb,
-  index,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, doublePrecision, integer, timestamp, jsonb, boolean, uniqueIndex } from 'drizzle-orm/pg-core';
 
-// Sites table - truth-first data model
 export const sites = pgTable('sites', {
   id: uuid('id').defaultRandom().primaryKey(),
-  name: varchar('name', { length: 255 }).notNull(),
-  slug: varchar('slug', { length: 255 }).notNull().unique(),
-  region: varchar('region', { length: 100 }).notNull(),
-  launch_lat: real('launch_lat').notNull(),
-  launch_lon: real('launch_lon').notNull(),
-  launch_elevation_m: integer('launch_elevation_m'),
-  landing_lat: real('landing_lat'),
-  landing_lon: real('landing_lon'),
-  rating_min: varchar('rating_min', { length: 10 }).notNull(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  region: text('region').notNull(),
+  launch_lat: doublePrecision('launch_lat').notNull(),
+  launch_lon: doublePrecision('launch_lon').notNull(),
+  landing_lat: doublePrecision('landing_lat'),
+  landing_lon: doublePrecision('landing_lon'),
+  rating_min: text('rating_min').notNull().default('PG2'),
   ideal_deg_ui: integer('ideal_deg_ui').notNull(),
-  ideal_source: varchar('ideal_source', { length: 50 }).notNull(),
-  dir_range_min_deg: integer('dir_range_min_deg'),
-  dir_range_max_deg: integer('dir_range_max_deg'),
-  tolerances: jsonb('tolerances'),
-  hard_no_sectors: jsonb('hard_no_sectors'),
-  min_soar_kt: real('min_soar_kt'),
-  max_kt_pg2: real('max_kt_pg2'),
-  max_kt_pg3: real('max_kt_pg3'),
-  max_kt_pg4: real('max_kt_pg4'),
-  max_kt_pg5: real('max_kt_pg5'),
+  dir_range_min_deg: integer('dir_range_min_deg').notNull(),
+  dir_range_max_deg: integer('dir_range_max_deg').notNull(),
+  tolerances: jsonb('tolerances').default('[]'),
+  hard_no_sectors: jsonb('hard_no_sectors').default('[]'),
+  min_soar_kt: integer('min_soar_kt').notNull().default(8),
+  max_kt_pg2: integer('max_kt_pg2').notNull().default(18),
+  max_kt_pg3: integer('max_kt_pg3').notNull().default(20),
+  max_kt_pg4: integer('max_kt_pg4').notNull().default(25),
+  max_kt_pg5: integer('max_kt_pg5').notNull().default(30),
   requires_supervision: boolean('requires_supervision').default(false),
   requires_radio: boolean('requires_radio').default(false),
   requires_induction: boolean('requires_induction').default(false),
+  airspace_ceiling_ft: integer('airspace_ceiling_ft').default(2500),
+  site_description: text('site_description'),
   hazards: text('hazards'),
-  source_links: jsonb('source_links'),
-  created_at: timestamp('created_at').defaultNow().notNull(),
-  updated_at: timestamp('updated_at').defaultNow().notNull(),
-}, (table) => [
-  index('sites_region_idx').on(table.region),
-  index('sites_rating_idx').on(table.rating_min),
-]);
+  created_at: timestamp('created_at').defaultNow(),
+});
 
-// Forecasts table
 export const forecasts = pgTable('forecasts', {
   id: uuid('id').defaultRandom().primaryKey(),
-  site_id: uuid('site_id').references(() => sites.id).notNull(),
-  provider: varchar('provider', { length: 50 }).notNull(),
+  site_id: uuid('site_id').notNull().references(() => sites.id),
+  provider: text('provider').notNull(),
   timestamp_hour: timestamp('timestamp_hour').notNull(),
   wind_dir_deg: integer('wind_dir_deg').notNull(),
-  wind_speed_kt: real('wind_speed_kt').notNull(),
-  wind_gust_kt: real('wind_gust_kt').notNull(),
-  temperature_c: real('temperature_c'),
-  model_run_time: timestamp('model_run_time'),
-  fetched_at: timestamp('fetched_at').defaultNow().notNull(),
-}, (table) => [
-  index('forecasts_site_idx').on(table.site_id),
-  index('forecasts_timestamp_idx').on(table.timestamp_hour),
-  uniqueIndex('forecasts_unique_idx').on(table.site_id, table.provider, table.timestamp_hour),
-]);
-
-// Scores table
-export const scores = pgTable('scores', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  site_id: uuid('site_id').references(() => sites.id).notNull(),
-  rating: varchar('rating', { length: 10 }).notNull(),
-  settings_hash: varchar('settings_hash', { length: 64 }),
-  timestamp_hour: timestamp('timestamp_hour').notNull(),
-  state: varchar('state', { length: 20 }).notNull(),
-  score: integer('score').notNull(),
-  reasons: jsonb('reasons').notNull(),
-  wind_dir_deg: integer('wind_dir_deg').notNull(),
-  wind_speed_kt: real('wind_speed_kt').notNull(),
-  wind_gust_kt: real('wind_gust_kt').notNull(),
-  off_axis_deg: integer('off_axis_deg'),
-  best_window_start: timestamp('best_window_start'),
-  best_window_end: timestamp('best_window_end'),
-  computed_at: timestamp('computed_at').defaultNow().notNull(),
-}, (table) => [
-  index('scores_site_idx').on(table.site_id),
-  index('scores_timestamp_idx').on(table.timestamp_hour),
-  index('scores_state_idx').on(table.state),
-  uniqueIndex('scores_unique_idx').on(table.site_id, table.rating, table.settings_hash, table.timestamp_hour),
-]);
-
-export type SiteRecord = typeof sites.$inferSelect;
-export type NewSiteRecord = typeof sites.$inferInsert;
-export type ForecastRecord = typeof forecasts.$inferSelect;
-export type NewForecastRecord = typeof forecasts.$inferInsert;
-export type ScoreRecord = typeof scores.$inferSelect;
-export type NewScoreRecord = typeof scores.$inferInsert;
+  wind_speed_kt: doublePrecision('wind_speed_kt').notNull(),
+  wind_gust_kt: doublePrecision('wind_gust_kt').notNull(),
+  temp_c: doublePrecision('temp_c'),
+  humidity_pct: integer('humidity_pct'),
+  cloud_cover_pct: integer('cloud_cover_pct'),
+  rain_mm: doublePrecision('rain_mm'),
+  pressure_hpa: doublePrecision('pressure_hpa'),
+  fetched_at: timestamp('fetched_at').defaultNow(),
+}, (table) => ({
+  uniqueForecast: uniqueIndex('unique_forecast').on(table.site_id, table.provider, table.timestamp_hour),
+}));
