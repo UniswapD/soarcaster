@@ -24,7 +24,7 @@
     "drizzle-kit": "^0.31.8",
     "eslint": "^8.56.0",
     "postcss": "^8.5.6",
-    "tailwindcss": "^4.1.18",
+    "tailwindcss": "^3.4.19",
     "tsx": "^4.21.0",
     "typescript": "^5.3.3"
   },
